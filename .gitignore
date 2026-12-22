@@ -1,0 +1,8 @@
+signing.jks
+www/config.js
+seed.json
+node_modules/
+dist/
+out/
+*.apk
+*.exe
