@@ -20,16 +20,18 @@ function begin(){
 function store(fs,root){
   // Writes are kept on the device first and sent when there is a connection, so don't wait for the server.
   const send=p=>{p.catch(e=>{console.error(e);$('sync').textContent=e.code==='permission-denied'?'Firebase refused the change. Check the database rules.':'A change couldn’t be saved ('+e.code+').'});return Promise.resolve()};
+  // An edit counts as saved once this device's own copy shows it, so nothing flickers in between.
+  const waits=new Set,shown=()=>new Promise(r=>{const f=()=>{waits.delete(f);clearTimeout(t);r()},t=setTimeout(f,1000);waits.add(f)});
   const ref=p=>root.collection(p.split('/')[0]).doc(p.split('/')[1]),wrapD=d=>({id:d.id,exists:d.exists,data:()=>d.data(),metadata:d.metadata});
   const fail=(e,er)=>{if(e.code==='permission-denied')$('sync').textContent='Firebase refused access. Check the database rules.';er?.(e)};
   let seeding=0;const seed=async()=>{if(seeding++)return;try{const m=await ref('settings/seeded').get({source:'server'});if(m.exists)return;const s=await fetch('seed.json').then(r=>r.ok?r.json():null).catch(()=>null);if(!s)return;const b=fs.batch();b.set(ref('settings/seeded'),{at:Date.now()});for(const k in s)b.set(ref(k),s[k]);send(b.commit())}catch(e){seeding=0;console.warn(e)}};
-  return{doc:p=>({set:d=>send(ref(p).set(d)),update:d=>send(ref(p).set(d,{merge:true})),delete:()=>send(ref(p).delete()),onSnapshot:(f,er)=>ref(p).onSnapshot(s=>f(wrapD(s)),e=>fail(e,er))}),
+  return{doc:p=>({set:d=>send(ref(p).set(d)),update:d=>{send(ref(p).set(d,{merge:true}));return shown()},delete:()=>send(ref(p).delete()),onSnapshot:(f,er)=>ref(p).onSnapshot(s=>f(wrapD(s)),e=>fail(e,er))}),
     collection:c=>({onSnapshot:(f,er)=>root.collection(c).onSnapshot({includeMetadataChanges:true},s=>{const w=s.metadata.hasPendingWrites,off=s.metadata.fromCache;$('sync').dataset.wait=w?'1':'';$('sync').textContent=w?(off?'Offline. Your changes will sync when you’re back online.':'Syncing…'):off?'Offline. Showing the copy on this device.':'Synced';
-      if(c==='lists'&&s.empty&&!off)seed();f({docs:s.docs.map(wrapD),empty:s.empty,metadata:s.metadata})},e=>fail(e,er))})}}
+      if(c==='lists'&&s.empty&&!off)seed();f({docs:s.docs.map(wrapD),empty:s.empty,metadata:s.metadata});if(w||!off)for(const g of[...waits])g()},e=>fail(e,er))})}}
 $('gc').onsubmit=e=>{e.preventDefault();const c=readCfg($('gt').value);if(!c)return say('That doesn’t look like the Firebase config. It should include apiKey, projectId and appId.');try{localStorage.setItem('fb',JSON.stringify(c))}catch{}cfg=c;say('');begin()};
 $('gchg').onclick=()=>{try{localStorage.removeItem('fb')}catch{}location.reload()};$('gchg').hidden=!!window.FB;
 if(cfg)begin();else step('cfg');
 // Text or a file shared to the app from ChatGPT and other apps
-window.openShared=t=>{let n=0;const k=setInterval(()=>{if(!$('bimp').disabled&&$('gate').hidden){clearInterval(k);if($('chk').open)$('chk').close();$('bimp').click();$('paste').value=t;const h=(t.match(/^\s*#\s+(.+)$/m)||[])[1];if(h){const o=[...$('into').options].find(o=>o.textContent.trim().toLowerCase()===h.trim().toLowerCase());$('into').value=o?o.value:''}$('paste').dispatchEvent(new Event('input'))}else if(++n>600)clearInterval(k)},200)};
-window.goBack=()=>{const x=document.querySelector('.more.x');if(x&&!document.querySelector('dialog[open]')){x.click();return true}const d=document.querySelector('dialog[open]');if(d){d.close();return true}return false};
+window.openShared=t=>{let n=0;const k=setInterval(()=>{if(!$('bimp').disabled&&$('gate').hidden){clearInterval(k);if(window.Steps?.paste(t))return;for(const d of document.querySelectorAll('dialog[open]'))d.close();$('bimp').click();$('paste').value=t;const h=(t.match(/^\s*#\s+(.+)$/m)||[])[1];if(h){const o=[...$('into').options].find(o=>o.textContent.trim().toLowerCase()===h.trim().toLowerCase());$('into').value=o?o.value:''}$('paste').dispatchEvent(new Event('input'))}else if(++n>600)clearInterval(k)},200)};
+window.goBack=()=>{const x=document.querySelector('.more.x');if(x&&!document.querySelector('dialog[open]')){x.click();return true}const d=[...document.querySelectorAll('dialog[open]')].pop();if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true}return false};
 }

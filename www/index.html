@@ -238,7 +238,7 @@ const mrg=(a,b)=>{const o={...a};for(const k in b){const v=b[k];o[k]=v&&typeof v
 const get=id=>{let v=srv[id];if(!v)return null;if(fly[id])v=mrg(v,fly[id]);if(pend[id])v=mrg(v,pend[id]);return v};
 const lists=()=>Object.keys(srv).map(id=>({id,...get(id)})).sort((a,b)=>(a.at||0)-(b.at||0));
 const items=L=>Object.entries(L?.items||{}).filter(([,v])=>v).map(([id,v])=>({id,...v})).sort((a,b)=>a.o-b.o);
-function toast(m,u){const dg=document.querySelector('dialog[open]');(dg||document.body).append($('toast'));clearTimeout(tt);undoFn=u;$('toast').firstElementChild.textContent=m;$('toast').lastElementChild.hidden=!u;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,u?12000:4000)}
+function toast(m,u){const dg=[...document.querySelectorAll('dialog[open]')].pop();(dg||document.body).append($('toast'));clearTimeout(tt);undoFn=u;$('toast').firstElementChild.textContent=m;$('toast').lastElementChild.hidden=!u;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,u?12000:4000)}
 $('toast').lastElementChild.onclick=()=>{const f=undoFn;$('toast').hidden=true;f&&f()};
 const bad=e=>{console.error(e);toast(e?.code==='quota_exceeded'?'Storage is full. Delete a list to make room.':"Couldn't save that. Check your connection and try again.")};
 async function pump(id){if(fly[id])return;while(pend[id]){fly[id]=pend[id];delete pend[id];
@@ -246,7 +246,8 @@ async function pump(id){if(fly[id])return;while(pend[id]){fly[id]=pend[id];delet
   if(srv[id])srv[id]=srv[id];delete fly[id]}render()}
 function patch(id,p){pend[id]=pend[id]?mrg(pend[id],p):p;render();pump(id)}
 function setItems(id,m,msg){const L=get(id),inv={};for(const k in m)inv[k]=L.items?.[k]||null;patch(id,{items:m});if(msg)toast(msg,()=>patch(id,{items:inv}))}
-const strip=({id,...v})=>v;
+const strip=({id,m,...v})=>v; // m (the step map) is saved on its own, so other edits never touch it
+
 async function newList(name,its={}){const id=uid(),d={name,at:Date.now(),items:its};srv[id]=d;fly[id]={};pick(id);(async()=>{try{await db.doc('lists/'+id).set(d);delete fly[id];pump(id)}catch(e){delete srv[id];delete fly[id];delete pend[id];render();bad(e)}})();return id}
 function pick(id){cur=id;edit=null;showDone=false;q=$('find').value='';try{localStorage.setItem('cur',id||'')}catch{}render();scrollTo(0,0)}
 function note(x){const t=el('textarea',{className:'nt',value:x.n||'',rows:1,spellcheck:true,placeholder:'Note or next step',ariaLabel:'Note or next step for '+x.t,maxLength:1000});let off;
@@ -259,10 +260,10 @@ function row(x){const cb=el('input',{type:'checkbox',checked:!!x.d,id:'i'+x.id})
     for(const f of[t,nn,gg,ss])f.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')shut1()};
     const sib=items(get(cur)).filter(y=>!y.d&&(y.g||'')===(x.g||'')&&(y.s||'')===(x.s||'')),i=sib.findIndex(y=>y.id===x.id),mv=n=>{const y=sib[i+n];setItems(cur,{[x.id]:{...strip(x),o:y.o},[y.id]:{...strip(y),o:x.o===y.o?y.o+n*-.5:x.o}});render(true)};
     const d=new Date();d.setDate(d.getDate()+1);const ds=''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
-    li.append(el('div',{className:'ed'},lab('Task',t,1),lab('Note or next step',nn,1),lab('Category',gg),lab('Section',ss),el('button',{className:'go',textContent:'Save',onclick:save}),...(x.d?[]:[el('button',{textContent:'Move up',disabled:i<1,onclick:()=>mv(-1)}),el('button',{textContent:'Move down',disabled:i<0||i>=sib.length-1,onclick:()=>mv(1)}),el('a',{textContent:'Remind me',target:'_blank',rel:'noopener',title:'Opens Google Calendar with this item filled in',href:'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.t)+'&dates='+ds+'T090000/'+ds+'T093000'})]),el('button',{textContent:'Delete',onclick:()=>{edit=null;setItems(cur,{[x.id]:null},'Item deleted');render(true)}})))}
-  return li}
+    li.append(el('div',{className:'ed'},lab('Task',t,1),lab('Note or next step',nn,1),lab('Category',gg),lab('Section',ss),el('button',{className:'go',textContent:'Save',onclick:save}),el('button',{textContent:Object.values(x.m||{}).some(Boolean)?'Open steps':'Break into steps',onclick:()=>{const v=vals(),i=x.id;edit=null;if(dif(v))setItems(cur,{[i]:v});else render(true);window.Steps.open(i)}}),...(x.d?[]:[el('button',{textContent:'Move up',disabled:i<1,onclick:()=>mv(-1)}),el('button',{textContent:'Move down',disabled:i<0||i>=sib.length-1,onclick:()=>mv(1)}),el('a',{textContent:'Remind me',target:'_blank',rel:'noopener',title:'Opens Google Calendar with this item filled in',href:'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.t)+'&dates='+ds+'T090000/'+ds+'T093000'})]),el('button',{textContent:'Delete',onclick:()=>{edit=null;setItems(cur,{[x.id]:null},'Item deleted');render(true)}})))}
+  const ch=window.Steps?.chip(x);if(ch)li.querySelector('.r').after(ch);return li}
 function render(force){
-  if(!ready)return;later();const Ls=lists();if(!Ls.some(l=>l.id===cur))cur=Ls[0]?.id||null;const L=cur&&get(cur);
+  if(!ready)return;later();window.Steps?.sync();const Ls=lists();if(!Ls.some(l=>l.id===cur))cur=Ls[0]?.id||null;const L=cur&&get(cur);
   $('note').hidden=true;$('empty').hidden=!!L;$('body').hidden=$('lh').hidden=$('bcopy').hidden=$('bdel').hidden=!L;
   const f=document.activeElement?.dataset?.t;$('tabs').replaceChildren(...Ls.map(l=>{const b=el('button',{textContent:l.name||'Untitled',onclick:()=>pick(l.id)});b.dataset.t=l.id;b.setAttribute('aria-current',l.id===cur);return b}),Object.assign(el('button',{textContent:'New list',onclick:async()=>{await newList('New list');$('name').focus();$('name').select()}})));if(f)document.querySelector('[data-t="'+f+'"]')?.focus();
   if(!L)return;
@@ -270,7 +271,7 @@ function render(force){
   const it=items(L),dn=it.filter(x=>x.d),op=it.filter(x=>!x.d);
   $('prog').firstChild.style.width=(it.length?dn.length/it.length*100:0)+'%';$('count').textContent=!it.length?'Nothing here yet':op.length?op.length+' to do, '+dn.length+' done':'All '+dn.length+' done';
   if(edit&&!force&&$('edt'))return;if(document.activeElement?.className==='nt')return;
-  const fid=document.activeElement?.id,G=groups(it,'g'),big=G.some(g=>g[0]),Q=q.trim().toLowerCase(),hit=x=>!Q||[x.t,x.n,x.g,x.s].join(' ').toLowerCase().includes(Q),sh=shut[cur]||[];
+  const fid=document.activeElement?.id,G=groups(it,'g'),big=G.some(g=>g[0]),Q=q.trim().toLowerCase(),hit=x=>!Q||[x.t,x.n,x.g,x.s,...Object.values(x.m||{}).map(v=>v?.t)].join(' ').toLowerCase().includes(Q),sh=shut[cur]||[];
   const uq=k=>[...new Set(it.map(x=>x[k]).filter(Boolean))].map(value=>el('option',{value}));$('dg').replaceChildren(...uq('g'));$('ds').replaceChildren(...uq('s'));
   const tv=$('to').value,opts=[];for(const[g,a]of G){const o=groups(a,'s').map(([s])=>el('option',{value:JSON.stringify([g,s]),textContent:s||(g?'No section':'No category')}));opts.push(...(g?[el('optgroup',{label:g},...o)]:o))}$('to').replaceChildren(...opts);$('to').hidden=opts.length<2;if(opts.length){$('to').value=tv;if($('to').selectedIndex<0)$('to').selectedIndex=0}
   $('tools').hidden=!big&&it.length<15;$('bcol').hidden=!big;$('bcol').textContent=sh.length?'Expand all':'Collapse all';
@@ -289,6 +290,7 @@ $('bclear').onclick=()=>{const d=items(get(cur)).filter(x=>x.d);setItems(cur,Obj
 $('bdel').onclick=async()=>{$('menu').close();const id=cur,d=get(id);delete srv[id];render();try{await db.doc('lists/'+id).delete();toast('“'+d.name+'” deleted',async()=>{srv[id]=d;pick(id);try{await db.doc('lists/'+id).set(d)}catch(e){bad(e)}})}catch(e){srv[id]=d;render();bad(e)}};
 $('bcopy').onclick=async()=>{const t='This is my current checklist. When I tell you what has changed, reply with the whole updated list in this same format, inside one code block. Keep the headings, the notes and the wording of items that have not changed.\n\n'+toText(get(cur));try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into ChatGPT.')}catch{toast("Your browser didn't allow copying.")}};
 // Checks
+window.Core={get,patch,cur:()=>cur,toast,el,uid};
 let T=null,ig={w:{},k:{}},igBusy=0,igNext=0,ct,iss=[];
 const okw=w=>T.check(w);
 async function igSave(){if(igBusy){igNext=1;return}igBusy=1;do{igNext=0;try{await db.doc('settings/check').set(ig)}catch(e){bad(e)}}while(igNext);igBusy=0}
@@ -348,4 +350,5 @@ window.updateResult=(s,why)=>{$('bupd').disabled=false;if(s==='ready'){tell('Upd
 fetch('version.txt').then(r=>r.text()).then(t=>{mine=parseInt(t);label(0);let was;try{was=+localStorage.getItem('ver');localStorage.setItem('ver',mine)}catch{}if(mine>(was||4))setTimeout(()=>toast('Updated to version '+mine),1500);setTimeout(newest,3000)}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')newest()});
 window.APP_OK=true}
-</script></body></html>
+</script>
+<script src="map.js"></script></body></html>
