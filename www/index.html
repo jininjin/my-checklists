@@ -60,7 +60,7 @@ li{border-bottom:1px solid var(--line)}
 .more{background:none;width:44px;padding:0;margin-top:5px;color:var(--mut);font-weight:800}
 .ed{padding:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}.ed label{flex:1 1 220px;font-size:14px;font-weight:600;color:var(--mut)}.ed label.w{flex-basis:100%}.ed input{display:block;width:100%;color:var(--ink);font-size:17px;font-weight:400;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
 .ed a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--soft);color:inherit;font-weight:600;text-decoration:none}
-#donew{margin-top:26px}#donew>div{display:flex;gap:8px}
+#donew{margin-top:26px}#donew>div:first-child{display:flex;gap:8px}
 #foot{margin-top:36px}#foot button{background:none;color:var(--mut);padding:0}
 #empty{padding:36px 0;max-width:46ch}#empty h1{font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}#empty p{margin:0;color:var(--mut)}
 #toast{z-index:9;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:var(--btn);color:var(--ink);border-radius:14px;padding:8px 8px 8px 18px;min-height:52px;width:max-content;max-width:calc(100vw - 32px)}
@@ -71,7 +71,7 @@ li{border-bottom:1px solid var(--line)}
 <div id="body" hidden><form id="addf"><input id="add" spellcheck="true" placeholder="Add an item" aria-label="Add an item" autocomplete="off" enterkeyhint="done"><select id="to" aria-label="Section to add to" hidden></select><button class="go">Add</button></form>
 <div id="tools" hidden><input id="find" type="search" placeholder="Find a task or note" aria-label="Find a task or note" autocomplete="off"><button id="bcol">Collapse all</button></div><datalist id="dg"></datalist><datalist id="ds"></datalist>
 <div id="open"></div>
-<div id="donew" hidden><div><button id="bdone" aria-expanded="false"></button><button id="bclear">Clear ticked</button></div><ul id="done" hidden></ul></div>
+<div id="donew" hidden><div><button id="bdone" aria-expanded="false"></button><button id="bclear">Clear ticked</button></div><div id="done" hidden></div></div>
 <p id="foot"><button id="bdel">Delete this list</button></p></div>
 <div id="acct" hidden><span id="sync" role="status"></span><span id="who"></span><span id="ver"></span><button id="gout">Sign out</button></div></main>
 <style>
@@ -267,9 +267,9 @@ function render(force){
   $('tools').hidden=!big&&it.length<15;$('bcol').hidden=!big;$('bcol').textContent=sh.length?'Expand all':'Collapse all';
   const all=(name,list,on)=>{const ck=el('input',{type:'checkbox',className:'ck',checked:!on,ariaLabel:(on?'Tick off everything in ':'Untick everything in ')+name});ck.onchange=()=>{const n=list.filter(x=>!!x.d!==on);setItems(cur,Object.fromEntries(n.map(x=>[x.id,{...strip(x),d:on}])),(on?'Ticked off ':'Unticked ')+n.length+' in '+name)};return ck};
   const secs=(g,a)=>groups(a.filter(x=>!x.d&&hit(x)),'s').flatMap(([s,b])=>[...(s?[el('div',{className:'sh'},all(s,b,true),el('h2',{textContent:s}),el('button',{textContent:'Add',ariaLabel:'Add to '+s,onclick:()=>{$('to').value=JSON.stringify([g,s]);$('add').focus();$('add').scrollIntoView({block:'center'})}}))]:[]),el('ul',{},...b.map(row))]);
-  const blocks=G.flatMap(([g,a])=>{const o=a.filter(x=>!x.d&&hit(x)).length;if(Q&&!o)return[];if(!g)return secs(g,a);const c=!Q&&sh.includes(g),b=el('button',{className:'cb',onclick:()=>{shut[cur]=c?sh.filter(y=>y!==g):[...sh,g];keep();render();[...document.querySelectorAll('.cat .cb')].find(y=>y.firstChild.textContent===g)?.focus({preventScroll:true})}},el('span',{textContent:g}),el('small',{textContent:a.filter(x=>x.d).length+' of '+a.length}));b.setAttribute('aria-expanded',!c);const vis=a.filter(hit),open=vis.some(x=>!x.d);return[el('section',{className:'cat'},el('div',{className:'ch'},all(g,vis,open),b),...(c?[]:secs(g,a)))]});
+  const blocks=G.flatMap(([g,a])=>{const o=a.filter(x=>!x.d&&hit(x)).length;if(!o)return[];if(!g)return secs(g,a);const c=!Q&&sh.includes(g),b=el('button',{className:'cb',onclick:()=>{shut[cur]=c?sh.filter(y=>y!==g):[...sh,g];keep();render();[...document.querySelectorAll('.cat .cb')].find(y=>y.firstChild.textContent===g)?.focus({preventScroll:true})}},el('span',{textContent:g}),el('small',{textContent:a.filter(x=>x.d).length+' of '+a.length}));b.setAttribute('aria-expanded',!c);const vis=a.filter(hit),open=vis.some(x=>!x.d);return[el('section',{className:'cat'},el('div',{className:'ch'},all(g,vis,open),b),...(c?[]:secs(g,a)))]});
   $('open').replaceChildren(...(Q&&!blocks.length?[el('p',{textContent:'Nothing matches “'+q.trim()+'”.'})]:blocks));
-  $('donew').hidden=!dn.length;$('bdone').textContent=(showDone?'Hide':'Show')+' '+dn.length+' ticked';$('bdone').setAttribute('aria-expanded',showDone);$('done').hidden=!showDone;$('done').replaceChildren(...(showDone?dn.map(row):[]));
+  $('donew').hidden=!dn.length;$('bdone').textContent=(showDone?'Hide':'Show')+' '+dn.length+' ticked';$('bdone').setAttribute('aria-expanded',showDone);$('done').hidden=!showDone;$('done').replaceChildren(...(showDone?groups(dn,'g').flatMap(([g,a])=>[...(g?[el('div',{className:'sh'},all(g,a,false),el('h2',{textContent:g}))]:[]),el('ul',{},...a.map(row))]):[]));
   if(fid&&/^i/.test(fid)&&fid!=='into')$(fid)?.focus({preventScroll:true})}
 $('name').onchange=()=>{const v=$('name').value.trim();if(v)patch(cur,{name:v});else render()};$('name').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
 $('find').oninput=()=>{q=$('find').value;render()};$('bcol').onclick=()=>{shut[cur]=(shut[cur]||[]).length?[]:groups(items(get(cur)),'g').map(g=>g[0]).filter(Boolean);keep();render()};
