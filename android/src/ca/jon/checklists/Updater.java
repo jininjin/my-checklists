@@ -29,7 +29,10 @@ class Updater {
     /** Called when an update didn't start properly: go back and don't try that version again. */
     void reject() { try { int v = currentVersion(); note("bad", v); note("current", 0); } catch (IOException ignored) { } }
 
-    synchronized int check() throws Exception {
+    int check() throws Exception { return check(false); }
+    /** force: the person asked, so also retry a version that failed before. */
+    synchronized int check(boolean force) throws Exception {
+        if (force) new File(dir, "bad").delete();
         String list = text(get("version.txt"));
         int v = version(list), have = currentVersion();
         if (v <= have || v == note("bad")) return NONE;
@@ -57,7 +60,7 @@ class Updater {
         return READY;
     }
     private InputStream get(String name) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(base + name).openConnection();
+        HttpURLConnection c = (HttpURLConnection) new URL(base + name + "?t=" + System.currentTimeMillis()).openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setUseCaches(false);
         if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
         return c.getInputStream();

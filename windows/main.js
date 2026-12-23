@@ -7,7 +7,7 @@ app.setAppUserModelId('ca.jon.checklists')
 if (process.env.CL_DATA) app.setPath('userData', process.env.CL_DATA)
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 const cfg = () => path.join(app.getPath('userData'), 'window.json')
-let win, up, root = null, pending = false, last = 0
+let win, up, root = null, shown = 0, pending = false, last = 0
 const UPDATES = process.env.CL_UPDATES || 'https://raw.githubusercontent.com/jininjin/my-checklists/main/www/'
 const run = (js) => win && !win.isDestroyed() ? win.webContents.executeJavaScript(js).catch(() => null) : null
 async function checkForUpdate() {
@@ -15,6 +15,7 @@ async function checkForUpdate() {
   last = Date.now()
   try { const r = await up.check(); if (r === 'ready') { pending = true; run('window.updateReady&&updateReady()') } else if (r === 'install') run('window.needsInstall&&needsInstall()') } catch (e) { console.log('update check:', e.message) }
 }
+ipcMain.on('update', async () => { let s, why = ''; try { const r = await up.check(true); s = r === 'install' ? 'install' : up.have() > shown ? 'ready' : 'none' } catch (e) { s = 'error'; why = e.message } run(`window.updateResult&&updateResult(${JSON.stringify(s)},${JSON.stringify(why)})`) })
 ipcMain.on('look', (e, c, light) => { if (!/^#[0-9a-f]{6}$/i.test(c) || !win) return; nativeTheme.themeSource = light ? 'light' : 'dark'; win.setBackgroundColor(c) })
 function open() {
   let b = { width: 1100, height: 820 }; try { b = JSON.parse(fs.readFileSync(cfg(), 'utf8')) } catch {}
@@ -39,7 +40,7 @@ else {
     protocol.handle('app', async (req) => {
       const name = decodeURIComponent(new URL(req.url).pathname).slice(1) || 'index.html'
       // A page always runs with one complete set of files: switch only when it loads.
-      if (name === 'index.html') { root = up.current(); pending = false }
+      if (name === 'index.html') { root = up.current(); shown = up.have(); pending = false }
       for (const base of [root, ROOT]) {
         if (!base) continue
         const f = path.normalize(path.join(base, name))

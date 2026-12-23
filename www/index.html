@@ -9,7 +9,7 @@
 [data-look=blue]{color-scheme:dark;--bg:#0c1f3d;--ink:#eaf1fc;--mut:#a5b9d8;--line:#28416a;--soft:#16305a;--cat:#1d3c6e;--note:#122849;--pop:#122849;--btn:#24457b;--box:#7f9ac4;--c:#7cc7ff;--on:#071a33;--warn:#ffb9ae;--won:#2a0b06}
 [data-look=forest]{color-scheme:dark;--bg:#13231c;--ink:#ecf3ee;--mut:#a6bbb0;--line:#2f4a3d;--soft:#1d342a;--cat:#264437;--note:#192d24;--pop:#192d24;--btn:#2d5041;--box:#81a08f;--c:#8fd8ae;--on:#0c2016;--warn:#ffb9ae;--won:#2a0b06}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+body{min-height:100vh}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;background:var(--soft)}
@@ -20,21 +20,22 @@ button:disabled{opacity:.45;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-#top{padding:14px max(16px,calc(50vw - 520px)) 14px}
+#top{padding:0 max(16px,calc(50vw - 520px)) 14px}
+#bar{position:sticky;top:0;z-index:4;display:flex;gap:10px;align-items:center;background:var(--bg);padding:10px max(16px,calc(50vw - 520px))}#tabs{flex:1}#burger{flex:none;position:relative;width:48px;padding:0;display:grid;place-items:center}#dot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:9px;background:var(--warn)}html{scroll-padding-top:76px}
 #tabs{display:flex;gap:8px;overflow-x:auto;padding:3px;margin:-3px -3px 0;scrollbar-width:none}
 #tabs button{flex:none;background:var(--soft);color:var(--mut);border-radius:99px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tabs [aria-current=true]{background:var(--ink);color:var(--bg)}
-.head{display:flex;align-items:center;gap:8px;margin-top:22px}
+.head{display:flex;align-items:center;gap:8px;margin-top:10px}
 #name{flex:1;color:var(--ink);field-sizing:content;resize:none;overflow:hidden;background:none;border:0;border-radius:8px;padding:2px 4px;margin-left:-4px;font-size:clamp(32px,7vw,46px);font-weight:800;line-height:1.1;letter-spacing:-.02em}
 #prog{height:6px;border-radius:9px;background:var(--line);margin-top:14px;overflow:hidden}#prog i{display:block;height:100%;width:0;background:var(--c);transition:width .25s}
 #count{margin:8px 0 0;color:var(--mut)}
 .acts button{padding:0 14px}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#bchk b{display:inline-block;min-width:24px;margin-left:8px;padding:0 7px;border-radius:99px;background:var(--warn);color:var(--won);font-size:14px;line-height:24px}
 </style>
+<div id="bar"><nav id="tabs" aria-label="Your lists"></nav><button id="burger" aria-label="Menu" aria-haspopup="dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><i id="dot" hidden></i></button></div>
 <header id="top">
-<nav id="tabs" aria-label="Your lists"></nav>
 <div id="lh" hidden><div class="head"><textarea id="name" rows="1" aria-label="List name" maxlength="80" autocomplete="off"></textarea></div>
 <div id="prog"><i></i></div><p id="count"></p></div>
-<div class="acts"><button class="go" id="bimp">Paste or upload</button><button id="bcopy">Copy for ChatGPT</button><button id="bchk" hidden>Check list</button><button id="bthm">Theme</button><button id="binst" hidden>Install on this computer</button></div>
+<div class="acts"><button class="go" id="bimp">Paste or upload</button><button id="bcopy">Copy for ChatGPT</button><button id="bchk" hidden>Check list</button><button id="binst" hidden>Install on this computer</button></div>
 </header>
 <style>
 main{max-width:1072px;margin:auto;padding:16px 16px 120px}
@@ -61,7 +62,7 @@ li{border-bottom:1px solid var(--line)}
 .ed{padding:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}.ed label{flex:1 1 220px;font-size:14px;font-weight:600;color:var(--mut)}.ed label.w{flex-basis:100%}.ed input{display:block;width:100%;color:var(--ink);font-size:17px;font-weight:400;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
 .ed a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--soft);color:inherit;font-weight:600;text-decoration:none}
 #donew{margin-top:26px}#donew>div:first-child{display:flex;gap:8px}
-#foot{margin-top:36px}#foot button{background:none;color:var(--mut);padding:0}
+#sync{margin:32px 0 0;color:var(--mut);font-size:15px}
 #empty{padding:36px 0;max-width:46ch}#empty h1{font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}#empty p{margin:0;color:var(--mut)}
 #toast{z-index:9;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:var(--btn);color:var(--ink);border-radius:14px;padding:8px 8px 8px 18px;min-height:52px;width:max-content;max-width:calc(100vw - 32px)}
 #toast button{background:none;color:inherit;text-decoration:underline}
@@ -72,10 +73,12 @@ li{border-bottom:1px solid var(--line)}
 <div id="tools" hidden><input id="find" type="search" placeholder="Find a task or note" aria-label="Find a task or note" autocomplete="off"><button id="bcol">Collapse all</button></div><datalist id="dg"></datalist><datalist id="ds"></datalist>
 <div id="open"></div>
 <div id="donew" hidden><div><button id="bdone" aria-expanded="false"></button><button id="bclear">Clear ticked</button></div><div id="done" hidden></div></div>
-<p id="foot"><button id="bdel">Delete this list</button></p></div>
-<div id="acct" hidden><span id="sync" role="status"></span><span id="who"></span><span id="ver"></span><button id="gout">Sign out</button></div></main>
+</div>
+<p id="sync" role="status"></p></main>
 <style>
-#acct{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:24px;padding-top:14px;border-top:1px solid var(--line);color:var(--mut);font-size:15px}#sync{flex:1 1 auto;color:var(--ink)}#acct button{background:none;color:var(--mut);padding:0}
+#menu{margin:8px max(8px,calc(50vw - 528px)) auto auto;width:min(350px,calc(100vw - 16px));padding:10px}#menu .hd{align-items:center;padding:2px 2px 6px 12px}#menu h2{margin:0;font-size:22px}#menu .hd button{width:44px;padding:0;font-size:20px}
+#menu .m{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;background:none;text-align:start;padding:6px 12px}#menu .m:hover{background:var(--btn)}#menu .m span{flex:1}#menu .m small,#who{color:var(--mut);font-weight:400;font-size:15px}#menu hr{border:0;border-top:1px solid var(--line);margin:8px 12px}
+#mmsg{margin:2px 12px 8px;color:var(--mut);font-size:15px}#mmsg:empty{display:none}#who{margin:6px 12px 0;overflow-wrap:anywhere}#bdel{color:var(--warn)}
 #gate{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:max(40px,10vh) 24px 40px}#gate>div{max-width:440px;margin:auto}
 #gate h1{font-size:34px;font-weight:800;line-height:1.1;margin:0 0 10px}#gate p{color:var(--mut);margin:0 0 20px}#gate label{display:block;font-weight:600;margin:0 0 14px}
 #gate input,#gate textarea{display:block;width:100%;margin-top:6px;min-height:50px;border:2px solid var(--line);border-radius:12px;background:var(--soft);padding:12px 14px;font-weight:400;font-size:16px}#gt{height:190px;font-family:monospace}
@@ -116,15 +119,21 @@ dialog h2{font-size:26px;margin:0 0 14px}
 #upd{position:fixed;left:16px;right:16px;top:12px;z-index:8;max-width:460px;margin:auto;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;background:var(--btn);color:var(--ink);box-shadow:0 8px 30px #0006}#upd span{flex:1}
 .more.x{font-size:22px;color:var(--ink);background:var(--soft)}
 </style>
+<dialog id="menu" aria-labelledby="mt"><div class="hd"><h2 id="mt">Menu</h2><button id="menux" aria-label="Close menu">✕</button></div>
+<button class="m" id="bthm"><span>Theme</span><small id="tname"></small></button>
+<button class="m" id="bupd"><span>Check for updates</span><small id="ver"></small></button><p id="mmsg" role="status"></p>
+<hr><button class="m" id="bdel"><span>Delete this list</span></button>
+<div id="acct" hidden><hr><p id="who"></p><button class="m" id="gout"><span>Sign out</span></button></div></dialog>
 <dialog id="thm" aria-labelledby="tt"><div class="hd"><h2 id="tt">Theme</h2><button id="thmx">Done</button></div><p style="margin:0;color:var(--mut)">Each device remembers its own theme.</p><div id="looks"></div></dialog>
 <div id="upd" role="status" hidden><span></span><button class="go">Restart</button></div>
 <script>
 {// Themes
 const L={dark:'Dark',light:'Light',charcoal:'Charcoal',blue:'Blue',forest:'Forest'},R=document.documentElement,B=document.getElementById('looks');
-const set=k=>{if(!L[k])k='dark';R.dataset.look=k;try{localStorage.setItem('look',k)}catch{}for(const b of B.children)b.setAttribute('aria-pressed',b.dataset.look===k);const c=getComputedStyle(R).getPropertyValue('--bg').trim();try{window.Shell?.look(c,k==='light')}catch{}};
+const set=k=>{if(!L[k])k='dark';R.dataset.look=k;try{localStorage.setItem('look',k)}catch{}for(const b of B.children)b.setAttribute('aria-pressed',b.dataset.look===k);document.getElementById('tname').textContent=L[k];const c=getComputedStyle(R).getPropertyValue('--bg').trim();try{window.Shell?.look(c,k==='light')}catch{}};
 for(const k in L){const b=document.createElement('button'),n=document.createElement('b');b.dataset.look=k;n.textContent=L[k];b.append(document.createElement('i'),n);b.onclick=()=>set(k);B.append(b)}
 let k='dark';try{k=localStorage.getItem('look')||k}catch{}set(k);
-document.getElementById('bthm').onclick=()=>document.getElementById('thm').showModal();document.getElementById('thmx').onclick=()=>document.getElementById('thm').close();
+document.getElementById('burger').onclick=()=>{document.getElementById('mmsg').textContent='';document.getElementById('menu').showModal()};document.getElementById('menux').onclick=()=>document.getElementById('menu').close();document.getElementById('menu').onclick=e=>{if(e.target.id==='menu')e.target.close()};
+document.getElementById('bthm').onclick=()=>{document.getElementById('menu').close();document.getElementById('thm').showModal()};document.getElementById('thmx').onclick=()=>document.getElementById('thm').close();
 // Updates: the app around this page downloads them, then calls these.
 const U=document.getElementById('upd');U.lastElementChild.onclick=()=>location.reload();
 window.canReload=()=>!document.querySelector('dialog[open],#edt')&&!document.getElementById('add').value&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'');
@@ -254,7 +263,7 @@ function row(x){const cb=el('input',{type:'checkbox',checked:!!x.d,id:'i'+x.id})
   return li}
 function render(force){
   if(!ready)return;later();const Ls=lists();if(!Ls.some(l=>l.id===cur))cur=Ls[0]?.id||null;const L=cur&&get(cur);
-  $('note').hidden=true;$('empty').hidden=!!L;$('body').hidden=$('lh').hidden=$('bcopy').hidden=!L;
+  $('note').hidden=true;$('empty').hidden=!!L;$('body').hidden=$('lh').hidden=$('bcopy').hidden=$('bdel').hidden=!L;
   const f=document.activeElement?.dataset?.t;$('tabs').replaceChildren(...Ls.map(l=>{const b=el('button',{textContent:l.name||'Untitled',onclick:()=>pick(l.id)});b.dataset.t=l.id;b.setAttribute('aria-current',l.id===cur);return b}),Object.assign(el('button',{textContent:'New list',onclick:async()=>{await newList('New list');$('name').focus();$('name').select()}})));if(f)document.querySelector('[data-t="'+f+'"]')?.focus();
   if(!L)return;
   if(document.activeElement!==$('name'))$('name').value=L.name||'';
@@ -277,7 +286,7 @@ $('addf').onsubmit=e=>{e.preventDefault();const t=$('add').value.trim();if(!t)re
 $('add').onpaste=e=>{const t=e.clipboardData.getData('text');if(t.trim().includes('\n')){e.preventDefault();openImp(t)}};
 $('bdone').onclick=()=>{showDone=!showDone;render()};
 $('bclear').onclick=()=>{const d=items(get(cur)).filter(x=>x.d);setItems(cur,Object.fromEntries(d.map(x=>[x.id,null])),'Cleared '+d.length+' ticked')};
-$('bdel').onclick=async()=>{const id=cur,d=get(id);delete srv[id];render();try{await db.doc('lists/'+id).delete();toast('“'+d.name+'” deleted',async()=>{srv[id]=d;pick(id);try{await db.doc('lists/'+id).set(d)}catch(e){bad(e)}})}catch(e){srv[id]=d;render();bad(e)}};
+$('bdel').onclick=async()=>{$('menu').close();const id=cur,d=get(id);delete srv[id];render();try{await db.doc('lists/'+id).delete();toast('“'+d.name+'” deleted',async()=>{srv[id]=d;pick(id);try{await db.doc('lists/'+id).set(d)}catch(e){bad(e)}})}catch(e){srv[id]=d;render();bad(e)}};
 $('bcopy').onclick=async()=>{const t='This is my current checklist. When I tell you what has changed, reply with the whole updated list in this same format, inside one code block. Keep the headings, the notes and the wording of items that have not changed.\n\n'+toText(get(cur));try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into ChatGPT.')}catch{toast("Your browser didn't allow copying.")}};
 // Checks
 let T=null,ig={w:{},k:{}},igBusy=0,igNext=0,ct,iss=[];
@@ -327,10 +336,16 @@ async function boot(h){
   const dk=await claude.use('desktop');try{if(await dk?.install?.state()==='available'){$('binst').hidden=false;$('binst').onclick=()=>dk.install.request()}}catch{}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({add:$('add').value,paste:$('imp').open?$('paste').value:'',into:$('into').value}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
-// Say which version this is, whether it is the newest, and when it has just been updated.
-let mine=0,asked=0;const LIVE=window.LIVE||'https://raw.githubusercontent.com/jininjin/my-checklists/main/www/version.txt';
-async function newest(){if(!mine||Date.now()-asked<6e5)return;asked=Date.now();try{const r=await fetch(LIVE,{cache:'no-store'});if(!r.ok)throw 0;const v=parseInt(await r.text());if(v>mine){$('ver').textContent='Version '+mine+'. Version '+v+' is on its way.';let tried;try{tried=sessionStorage.getItem('tried')}catch{}if(tried!==String(v))setTimeout(()=>{try{sessionStorage.setItem('tried',v)}catch{}window.updateReady()},6000)}else $('ver').textContent='Version '+mine+', up to date'}catch{asked=0}}
-fetch('version.txt').then(r=>r.text()).then(t=>{mine=parseInt(t);$('ver').textContent='Version '+mine;let was;try{was=+localStorage.getItem('ver');localStorage.setItem('ver',mine)}catch{}if(mine>(was||4))setTimeout(()=>toast('Updated to version '+mine),1500);setTimeout(newest,3000)}).catch(()=>{});
+// Versions: say which one this is, when it has just changed, and let the person update by hand.
+let mine=0,asked=0;const LIVE=window.LIVE||'https://raw.githubusercontent.com/jininjin/my-checklists/main/www/version.txt',tell=t=>{$('mmsg').textContent=t};
+const live=async()=>{const r=await fetch(LIVE+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return parseInt(await r.text())};
+const label=v=>{$('ver').textContent='Version '+mine;$('dot').hidden=!(v>mine);$('bupd').firstElementChild.textContent=v>mine?'Update to version '+v:'Check for updates'};
+async function newest(){if(!mine||Date.now()-asked<6e5)return;asked=Date.now();try{const v=await live();label(v);let tried;try{tried=sessionStorage.getItem('tried')}catch{}if(v>mine&&tried!==String(v))setTimeout(()=>{try{sessionStorage.setItem('tried',v)}catch{}window.updateReady()},6000)}catch{asked=0}}
+$('bupd').onclick=async()=>{$('bupd').disabled=true;tell('Checking…');
+  if(window.Shell?.update){window.Shell.update();setTimeout(()=>{if($('bupd').disabled){$('bupd').disabled=false;tell('That is taking a while. Check your connection and try again.')}},45000);return}
+  try{const v=await live();label(v);tell(v>mine?'Version '+v+' is out. Swipe the app away or close it, open it for 30 seconds, then press Restart.':'You have the newest version.')}catch{tell('Couldn’t check. Are you online?')}$('bupd').disabled=false};
+window.updateResult=(s,why)=>{$('bupd').disabled=false;if(s==='ready'){tell('Updating…');setTimeout(()=>location.reload(),300)}else if(s==='install')tell('The new version has to be installed by hand.');else if(s==='none'){label(mine);tell('You have the newest version.')}else tell('Couldn’t update: '+why)};
+fetch('version.txt').then(r=>r.text()).then(t=>{mine=parseInt(t);label(0);let was;try{was=+localStorage.getItem('ver');localStorage.setItem('ver',mine)}catch{}if(mine>(was||4))setTimeout(()=>toast('Updated to version '+mine),1500);setTimeout(newest,3000)}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')newest()});
 window.APP_OK=true}
 </script></body></html>

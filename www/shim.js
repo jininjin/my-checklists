@@ -15,7 +15,7 @@ function begin(){
   const go=async mk=>{say('');$('gsi').disabled=$('gnew').disabled=true;try{await au[mk?'createUserWithEmailAndPassword':'signInWithEmailAndPassword']($('gem').value.trim(),$('gpw').value);$('gpw').value=''}catch(e){say(ERR[e.code]||e.message)}$('gsi').disabled=$('gnew').disabled=false};
   $('gfor').onclick=async()=>{const m=$('gem').value.trim();if(!m)return say('Enter your email first.');try{await au.sendPasswordResetEmail(m);say('Check your email for a link to set a new password.')}catch(e){say(ERR[e.code]||e.message)}};
   let was=null;au.onAuthStateChanged(u=>{if(!u){if(was)return location.reload();return step('in')}if(was)return;was=u.uid;step('');$('who').textContent=u.email;$('acct').hidden=false;ready(store(fs,fs.collection('users').doc(u.uid)))});
-  $('gout').onclick=async()=>{if($('sync').dataset.wait==='1'&&$('gout').dataset.sure!=='1'){$('gout').dataset.sure='1';$('gout').textContent='Sign out anyway';$('sync').textContent='Some changes haven’t synced yet and would be lost.';return}await au.signOut();try{await fs.terminate();await fs.clearPersistence()}catch{}location.reload()};
+  $('gout').onclick=async()=>{if($('sync').dataset.wait==='1'&&$('gout').dataset.sure!=='1'){$('gout').dataset.sure='1';$('gout').firstElementChild.textContent='Sign out anyway';$('mmsg').textContent='Some changes haven’t synced yet and would be lost.';return}await au.signOut();try{await fs.terminate();await fs.clearPersistence()}catch{}location.reload()};
 }
 function store(fs,root){
   // Writes are kept on the device first and sent when there is a connection, so don't wait for the server.

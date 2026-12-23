@@ -7,9 +7,10 @@ module.exports = (dir, bundled, base, fetch) => {
   const own = num(fs.readFileSync(path.join(bundled, 'version.txt'), 'utf8'))
   const current = () => { const v = read('current'), f = path.join(dir, 'v' + v); return v > own && fs.existsSync(f) ? f : null }
   const have = () => current() ? read('current') : own
-  const get = async (n) => { const r = await fetch(base + n, { cache: 'no-store', signal: AbortSignal.timeout(60000) }); if (!r.ok) throw Error('HTTP ' + r.status); return Buffer.from(await r.arrayBuffer()) }
-  return { current, reject: () => { const v = have(); if (v > own) { write('bad', v); write('current', 0) } },
-    async check() {
+  const get = async (n) => { const r = await fetch(base + n + '?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(60000) }); if (!r.ok) throw Error('HTTP ' + r.status); return Buffer.from(await r.arrayBuffer()) }
+  return { current, have, reject: () => { const v = have(); if (v > own) { write('bad', v); write('current', 0) } },
+    async check(force) {
+      if (force) fs.rmSync(path.join(dir, 'bad'), { force: true })
       const list = (await get('version.txt')).toString(), v = num(list), L = list.split('\n')
       if (v <= have() || v === read('bad')) return 'none'
       if (+L[1].trim().split(' ')[1] > SHELL) return 'install'

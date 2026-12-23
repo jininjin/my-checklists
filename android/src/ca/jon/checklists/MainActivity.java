@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
     private static final String UPDATES = "https://raw.githubusercontent.com/jininjin/my-checklists/main/www/";
     private Updater updater;
     private volatile File root;
+    private volatile int shown;
     private volatile boolean pending, checking;
     private long lastCheck;
     private WebView web;
@@ -36,6 +37,17 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface public void look(final String color, final boolean light) {
                 runOnUiThread(new Runnable() { public void run() { bars(color, light); } });
+            }
+            @JavascriptInterface public void update() {
+                new Thread(new Runnable() { public void run() {
+                    String s, why = "";
+                    try {
+                        int r = updater.check(true);
+                        s = r == Updater.NEEDS_INSTALL ? "install" : updater.currentVersion() > shown ? "ready" : "none";
+                    } catch (Exception e) { s = "error"; why = String.valueOf(e.getMessage()); }
+                    final String js = "window.updateResult&&updateResult(" + JSONObject.quote(s) + "," + JSONObject.quote(why) + ")";
+                    runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
+                } }).start();
             }
         }, "Shell");
         web.setBackgroundColor(0xff111315);
@@ -135,7 +147,7 @@ public class MainActivity extends Activity {
             String name = path.equals("/") ? "index.html" : path.substring(1);
             if (name.contains("..")) throw new java.io.IOException("path");
             // A page always runs with one complete set of files: switch only when it loads.
-            if (name.equals("index.html")) { root = updater.current(); pending = false; }
+            if (name.equals("index.html")) { root = updater.current(); shown = updater.currentVersion(); pending = false; }
             File r = root, f = r == null ? null : new File(r, name);
             InputStream in = f != null && f.isFile() ? new FileInputStream(f) : getAssets().open("www/" + name);
             return new WebResourceResponse(type, "utf-8", 200, "OK", fresh, in);
