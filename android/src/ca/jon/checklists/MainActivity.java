@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageFinished(WebView v, String url) { loaded = true; passShared();
+                if (pending) web.evaluateJavascript("window.updateReady&&updateReady()", null);
                 if (root != null) web.postDelayed(new Runnable() { public void run() {
                     web.evaluateJavascript("window.APP_OK===true", new ValueCallback<String>() {
                         @Override public void onReceiveValue(String ok) { if (!"true".equals(ok) && root != null) { updater.reject(); web.loadUrl(HOME); } }

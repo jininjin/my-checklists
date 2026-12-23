@@ -324,5 +324,11 @@ async function boot(h){
   db.doc('settings/check').onSnapshot(s=>{if(igBusy)return;const d=s.data()||{};ig={w:d.w||{},k:d.k||{}};recheck()},e=>console.error(e));loadDict();
   const dk=await claude.use('desktop');try{if(await dk?.install?.state()==='available'){$('binst').hidden=false;$('binst').onclick=()=>dk.install.request()}}catch{}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({add:$('add').value,paste:$('imp').open?$('paste').value:'',into:$('into').value}));
-hot?.ready?hot.ready(boot):boot(hot?.data);fetch('version.txt').then(r=>r.text()).then(t=>$('ver').textContent='Version '+parseInt(t)).catch(()=>{});window.APP_OK=true}
+hot?.ready?hot.ready(boot):boot(hot?.data);
+// Say which version this is, whether it is the newest, and when it has just been updated.
+let mine=0,asked=0;const LIVE=window.LIVE||'https://raw.githubusercontent.com/jininjin/my-checklists/main/www/version.txt';
+async function newest(){if(!mine||Date.now()-asked<6e5)return;asked=Date.now();try{const r=await fetch(LIVE,{cache:'no-store'});if(!r.ok)throw 0;const v=parseInt(await r.text());if(v>mine){$('ver').textContent='Version '+mine+'. Version '+v+' is on its way.';let tried;try{tried=sessionStorage.getItem('tried')}catch{}if(tried!==String(v))setTimeout(()=>{try{sessionStorage.setItem('tried',v)}catch{}window.updateReady()},6000)}else $('ver').textContent='Version '+mine+', up to date'}catch{asked=0}}
+fetch('version.txt').then(r=>r.text()).then(t=>{mine=parseInt(t);$('ver').textContent='Version '+mine;let was;try{was=+localStorage.getItem('ver');localStorage.setItem('ver',mine)}catch{}if(mine>(was||4))setTimeout(()=>toast('Updated to version '+mine),1500);setTimeout(newest,3000)}).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')newest()});
+window.APP_OK=true}
 </script></body></html>
