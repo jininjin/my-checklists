@@ -6,3 +6,4 @@ dist/
 out/
 *.apk
 *.exe
+connector/wrangler.toml

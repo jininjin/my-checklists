@@ -29,13 +29,13 @@ button:disabled{opacity:.45;cursor:default}
 #name{flex:1;color:var(--ink);field-sizing:content;resize:none;overflow:hidden;background:none;border:0;border-radius:8px;padding:2px 4px;margin-left:-4px;font-size:clamp(32px,7vw,46px);font-weight:800;line-height:1.1;letter-spacing:-.02em}
 #prog{height:6px;border-radius:9px;background:var(--line);margin-top:14px;overflow:hidden}#prog i{display:block;height:100%;width:0;background:var(--c);transition:width .25s}
 #count{margin:8px 0 0;color:var(--mut)}
-.acts button{padding:0 14px}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#bchk b{display:inline-block;min-width:24px;margin-left:8px;padding:0 7px;border-radius:99px;background:var(--warn);color:var(--won);font-size:14px;line-height:24px}
+.acts button{padding:0 14px}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#bchk b,#bcal b{display:inline-block;min-width:24px;margin-left:8px;padding:0 7px;border-radius:99px;background:var(--warn);color:var(--won);font-size:14px;line-height:24px}
 </style>
 <div id="bar"><nav id="tabs" aria-label="Your lists"></nav><button id="burger" aria-label="Menu" aria-haspopup="dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><i id="dot" hidden></i></button></div>
 <header id="top">
 <div id="lh" hidden><div class="head"><textarea id="name" rows="1" aria-label="List name" maxlength="80" autocomplete="off"></textarea></div>
 <div id="prog"><i></i></div><p id="count"></p></div>
-<div class="acts"><button class="go" id="bimp">Paste or upload</button><button id="bcopy">Copy for ChatGPT</button><button id="bchk" hidden>Check list</button><button id="binst" hidden>Install on this computer</button></div>
+<div class="acts"><button class="go" id="bimp">Paste or upload</button><button id="bcopy">Copy for ChatGPT</button><button id="bcal">Calendar</button><button id="bchk" hidden>Check list</button><button id="binst" hidden>Install on this computer</button></div>
 </header>
 <style>
 main{max-width:1072px;margin:auto;padding:16px 16px 120px}
@@ -59,7 +59,7 @@ li{border-bottom:1px solid var(--line)}
 @media(max-width:640px){.r{flex-wrap:wrap}.r label{flex:1 1 calc(100% - 50px)}.nt:not(:focus){background:none}.nt{order:3;flex:1 1 100%;margin:-8px 0 8px 32px;color:var(--mut);min-height:0}.nt:placeholder-shown:not(:focus){display:none}#to{flex:1 1 100%;order:3}}
 .l1{padding-left:38px}.done span{color:var(--mut);text-decoration:line-through}
 .more{background:none;width:44px;padding:0;margin-top:5px;color:var(--mut);font-weight:800}
-.ed{padding:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}.ed label{flex:1 1 220px;font-size:14px;font-weight:600;color:var(--mut)}.ed label.w{flex-basis:100%}.ed input{display:block;width:100%;color:var(--ink);font-size:17px;font-weight:400;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+.ed{padding:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}.ed label{flex:1 1 220px;font-size:14px;font-weight:600;color:var(--mut)}.ed label.w{flex-basis:100%}.ed select{appearance:auto}.ed input,.ed select{display:block;width:100%;color:var(--ink);font-size:17px;font-weight:400;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
 .ed a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--soft);color:inherit;font-weight:600;text-decoration:none}
 #donew{margin-top:26px}#donew>div:first-child{display:flex;gap:8px}
 #sync{margin:32px 0 0;color:var(--mut);font-size:15px}
@@ -121,6 +121,8 @@ dialog h2{font-size:26px;margin:0 0 14px}
 </style>
 <dialog id="menu" aria-labelledby="mt"><div class="hd"><h2 id="mt">Menu</h2><button id="menux" aria-label="Close menu">✕</button></div>
 <button class="m" id="bthm"><span>Theme</span><small id="tname"></small></button>
+<button class="m" id="bshr"><span>Shared lists</span></button>
+<button class="m" id="bbak"><span>Backups</span></button>
 <button class="m" id="bupd"><span>Check for updates</span><small id="ver"></small></button><p id="mmsg" role="status"></p>
 <hr><button class="m" id="bdel"><span>Delete this list</span></button>
 <div id="acct" hidden><hr><p id="who"></p><button class="m" id="gout"><span>Sign out</span></button></div></dialog>
@@ -144,6 +146,10 @@ window.needsInstall=()=>{U.firstElementChild.textContent='A new version of the a
 <script src="config.js"></script><script src="firebase-app-compat.js"></script><script src="firebase-auth-compat.js"></script><script src="firebase-firestore-compat.js"></script><script src="shim.js"></script>
 <script id="logic">
 const NOTE=/\s*(?:\||—|–|-|\()\s*(?:notes?|next steps?)(?:\s*\/\s*next steps?)?\s*:\s*(.*?)\)?$/i;
+// " | due: 2026-12-30 09:00 | every: 2 weeks"
+const DUE=/\s*\|\s*due\s*:\s*(\d{4}-\d\d-\d\d)(?:[ T]+(\d{1,2}:\d\d))?(?:\s*\|\s*(?:every|repeats?)\s*:\s*(?:every\s+)?(\d*)\s*(day|week|month|year)s?)?/i;
+const dueOf=t=>{const m=String(t).match(DUE);return m?{due:m[1],at:m[2]?m[2].padStart(5,'0'):'',ev:m[4]?(m[3]||1)+m[4][0].toLowerCase():''}:{}};
+const EVW={d:'day',w:'week',m:'month',y:'year'},evText=e=>{const n=parseInt(e)||1;return n+' '+EVW[e.slice(-1)]+(n>1?'s':'')},dueText=x=>x.due?' | due: '+x.due+(x.at?' '+x.at:'')+(x.ev?' | every: '+evText(x.ev):''):'';
 const clean=s=>s.replace(/\\([\[\]*_#|])/g,'$1').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/(\*\*|__|~~|`)/g,'').replace(/(^|\s)[*_](\S.*?\S|\S)[*_](?=\s|$|[.,:;])/g,'$1$2').replace(/\s*(:contentReference\[.*?\]\{.*?\}|【.*?】)/g,'').trim();
 function parse(text){
   text=String(text||'').replace(/\r/g,'').replace(/\u00a0/g,' ').trim();
@@ -170,7 +176,7 @@ function parse(text){
     if(r.k==='p'){if(!has)items.push({t:r.t,d:false,g:cat,s:sec,l:0});return}
     const nx=rows[i+1];if(r.bold&&nx?.k==='b'&&nx.i>r.i){sec=r.t.replace(/:$/,'');r.sec=1;return}
     let l=0;for(let k=i-1;k>=0&&rows[k].k!=='h';k--)if(rows[k].k==='b'&&rows[k].i<r.i){l=rows[k].sec?0:1;break}
-    const q=r.n?null:r.t.match(NOTE);items.push({t:q?r.t.slice(0,q.index):r.t,n:r.n||(q?q[1]:''),d:r.d,g:cat,s:sec,l});
+    const dd=dueOf(r.t);if(dd.due)r.t=r.t.replace(DUE,'');const q=r.n?null:r.t.match(NOTE);items.push({...dd,t:q?r.t.slice(0,q.index):r.t,n:r.n||(q?q[1]:''),d:r.d,g:cat,s:sec,l});
   });
   const ss=new Set(items.map(x=>x.s));if(!name&&!cat&&ss.size===1&&[...ss][0]){name=[...ss][0];items.forEach(x=>x.s='')}
   return{name,items:items.filter(x=>x.t).map(x=>({...x,t:x.t.slice(0,500),n:(x.n||'').slice(0,1000)}))};
@@ -189,7 +195,13 @@ function plan(old,items){
   return{res,gone:[...left]}
 }
 const groups=(it,k)=>{const m=new Map;for(const x of it){const v=x[k]||'';m.has(v)||m.set(v,[]);m.get(v).push(x)}return[...m].sort((a,b)=>(a[0]?1:0)-(b[0]?1:0))};
-const toText=L=>{const it=Object.values(L.items||{}).filter(Boolean).sort((a,b)=>a.o-b.o),G=groups(it,'g'),h=G.some(g=>g[0]);return'# '+L.name+'\n'+G.map(([g,a])=>(g?'\n## '+g+'\n':'')+groups(a,'s').map(([s,b])=>(s?'\n'+(h?'### ':'## ')+s+'\n':'')+b.map(x=>(x.l?'  ':'')+'- ['+(x.d?'x':' ')+'] '+x.t+(x.n?' | Note: '+x.n:'')).join('\n')).join('\n')).join('\n')};
+const toText=L=>{const it=Object.values(L.items||{}).filter(Boolean).sort((a,b)=>a.o-b.o),G=groups(it,'g'),h=G.some(g=>g[0]);return'# '+L.name+'\n'+G.map(([g,a])=>(g?'\n## '+g+'\n':'')+groups(a,'s').map(([s,b])=>(s?'\n'+(h?'### ':'## ')+s+'\n':'')+b.map(x=>(x.l?'  ':'')+'- ['+(x.d?'x':' ')+'] '+x.t+dueText(x)+(x.n?' | Note: '+x.n:'')).join('\n')).join('\n')).join('\n')};
+// ---- Dates, as local "2026-12-30" text
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),dnum=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},today=()=>dstr(new Date()),addDays=(s,n)=>{const d=dnum(s);d.setDate(d.getDate()+n);return dstr(d)},gap=(a,b)=>Math.round((dnum(b)-dnum(a))/864e5);
+function addEv(s,ev,k){const n=(parseInt(ev)||1)*k,u=ev.slice(-1);if(u==='d')return addDays(s,n);if(u==='w')return addDays(s,7*n);const d=dnum(s),m=d.getMonth()+n*(u==='y'?12:1),last=new Date(d.getFullYear(),m+1,0).getDate();return dstr(new Date(d.getFullYear(),m,Math.min(d.getDate(),last)))}
+function nextDue(s,ev,now=today()){for(let k=1;k<5000;k++){const d=addEv(s,ev,k);if(d>now)return d}return s}
+const dayName=(s,now=today())=>{const n=gap(now,s),d=dnum(s);return n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>1&&n<7?d.toLocaleDateString('en-CA',{weekday:'long'}):d.toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',...(d.getFullYear()!==dnum(now).getFullYear()?{year:'numeric'}:{})})};
+const clock=t=>{const[h,m]=t.split(':').map(Number);return(h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' am':' pm')};
 // ---- Checks
 const EXTRA=new Set('app apps kettlebell roundtable financials fintech stablecoin crypto emailers emailer webflow onboarding wifi signup login homepage dropdown timeline teleprompter pdf todo todos podcast blog blogs vlog hashtag hashtags selfie gantt splat splats vibecode ebike gofundme youtube instagram tiktok linkedin facebook google github chatgpt openai figma photoshop firebase vercel costco ikea backend frontend plugin plugins repo dataset datasets chatbot geotechnical soffit drywall gazebo walkthrough walkthroughs'.split(' '));
 const WORD=/[\p{L}][\p{L}’']*/gu,bare=w=>w.replace(/’/g,"'").replace(/^'+|'+$/g,'').replace(/'s$/i,''),esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -245,7 +257,9 @@ async function pump(id){if(fly[id])return;while(pend[id]){fly[id]=pend[id];delet
   try{await db.doc('lists/'+id).update(fly[id])}catch(e){if(e?.code==='unavailable'){await new Promise(r=>setTimeout(r,900+Math.random()*900));try{await db.doc('lists/'+id).update(fly[id])}catch(e2){bad(e2)}}else bad(e)}
   if(srv[id])srv[id]=srv[id];delete fly[id]}render()}
 function patch(id,p){pend[id]=pend[id]?mrg(pend[id],p):p;render();pump(id)}
-function setItems(id,m,msg){const L=get(id),inv={};for(const k in m)inv[k]=L.items?.[k]||null;patch(id,{items:m});if(msg)toast(msg,()=>patch(id,{items:inv}))}
+function setItems(id,m,msg){const L=get(id),inv={};for(const k in m){const was=L.items?.[k],b={};if(was&&m[k])for(const f in m[k])if(was[f]===undefined)b[f]=null;inv[k]=was?{...b,...was}:null}patch(id,{items:m});if(msg)toast(msg,()=>patch(id,{items:inv}))}
+// Ticking a repeating task moves it to its next date instead.
+const tick=(x,on)=>{const v=strip(x);if(!on||!x.due||!x.ev)return{...v,d:on};const m=Object.fromEntries(Object.entries(x.m||{}).filter(([,s])=>s).map(([k])=>[k,{d:false}]));return{...v,d:false,due:nextDue(x.due,x.ev),...(Object.keys(m).length?{m}:{})}};
 const strip=({id,m,...v})=>v; // m (the step map) is saved on its own, so other edits never touch it
 
 async function newList(name,its={}){const id=uid(),d={name,at:Date.now(),items:its};srv[id]=d;fly[id]={};pick(id);(async()=>{try{await db.doc('lists/'+id).set(d);delete fly[id];pump(id)}catch(e){delete srv[id];delete fly[id];delete pend[id];render();bad(e)}})();return id}
@@ -254,29 +268,27 @@ function note(x){const t=el('textarea',{className:'nt',value:x.n||'',rows:1,spel
   t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();t.blur()}if(e.key==='Escape'){off=1;t.value=x.n||'';t.blur()}};
   t.onblur=()=>{const v=t.value.trim(),now=get(cur)?.items?.[x.id];setTimeout(()=>{if(!off&&now&&v!==(x.n||''))setItems(cur,{[x.id]:{...now,n:v}});else render()},0)};return t}
 function row(x){const cb=el('input',{type:'checkbox',checked:!!x.d,id:'i'+x.id}),li=el('li',{className:(x.l?'l1 ':'')+(x.d?'done':'')},el('div',{className:'r'},el('label',{},cb,el('span',{textContent:x.t})),note(x),el('button',{className:'more'+(edit===x.id?' x':''),textContent:edit===x.id?'✕':'⋯',ariaLabel:(edit===x.id?'Close ':'Options for ')+x.t,onclick:()=>{if(edit===x.id)return shut1?.();edit=x.id;render(true);$('edt')?.focus()}})));
-  cb.onchange=()=>setItems(cur,{[x.id]:{...strip(x),d:cb.checked}},cb.checked?'Ticked off':null);
-  if(edit===x.id){const t=el('input',{id:'edt',value:x.t,maxLength:500,spellcheck:true}),nn=el('input',{value:x.n||'',maxLength:1000,spellcheck:true}),gg=el('input',{value:x.g||'',maxLength:80,placeholder:'None'}),ss=el('input',{value:x.s||'',maxLength:80,placeholder:'None'});gg.setAttribute('list','dg');ss.setAttribute('list','ds');
-    const lab=(n,i,w)=>el('label',{className:w?'w':''},n,i),vals=()=>({...strip(x),t:t.value.trim()||x.t,n:nn.value.trim(),g:gg.value.trim(),s:ss.value.trim()}),dif=v=>v.t!==x.t||v.n!==(x.n||'')||v.g!==(x.g||'')||v.s!==(x.s||''),save=()=>{const v=vals();edit=null;if(dif(v))setItems(cur,{[x.id]:v});else render(true)},here=cur;shut1=()=>{const v=vals();edit=null;render(true);if(dif(v))toast('Closed without saving',()=>setItems(here,{[x.id]:v}))};
-    for(const f of[t,nn,gg,ss])f.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')shut1()};
-    const sib=items(get(cur)).filter(y=>!y.d&&(y.g||'')===(x.g||'')&&(y.s||'')===(x.s||'')),i=sib.findIndex(y=>y.id===x.id),mv=n=>{const y=sib[i+n];setItems(cur,{[x.id]:{...strip(x),o:y.o},[y.id]:{...strip(y),o:x.o===y.o?y.o+n*-.5:x.o}});render(true)};
-    const d=new Date();d.setDate(d.getDate()+1);const ds=''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
-    li.append(el('div',{className:'ed'},lab('Task',t,1),lab('Note or next step',nn,1),lab('Category',gg),lab('Section',ss),el('button',{className:'go',textContent:'Save',onclick:save}),el('button',{textContent:Object.values(x.m||{}).some(Boolean)?'Open steps':'Break into steps',onclick:()=>{const v=vals(),i=x.id;edit=null;if(dif(v))setItems(cur,{[i]:v});else render(true);window.Steps.open(i)}}),...(x.d?[]:[el('button',{textContent:'Move up',disabled:i<1,onclick:()=>mv(-1)}),el('button',{textContent:'Move down',disabled:i<0||i>=sib.length-1,onclick:()=>mv(1)}),el('a',{textContent:'Remind me',target:'_blank',rel:'noopener',title:'Opens Google Calendar with this item filled in',href:'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.t)+'&dates='+ds+'T090000/'+ds+'T093000'})]),el('button',{textContent:'Delete',onclick:()=>{edit=null;setItems(cur,{[x.id]:null},'Item deleted');render(true)}})))}
-  const ch=window.Steps?.chip(x);if(ch)li.querySelector('.r').after(ch);return li}
+  cb.onchange=()=>{const v=tick(x,cb.checked);setItems(cur,{[x.id]:v},cb.checked?(v.d?'Ticked off':'Done. Next one is '+dayName(v.due)):null)};
+  if(edit===x.id){const t=el('input',{id:'edt',value:x.t,maxLength:500,spellcheck:true}),nn=el('input',{value:x.n||'',maxLength:1000,spellcheck:true}),gg=el('input',{value:x.g||'',maxLength:80,placeholder:'None'}),ss=el('input',{value:x.s||'',maxLength:80,placeholder:'None'});const dd=el('input',{type:'date',value:x.due||'',max:'2099-12-31'}),tm=el('input',{type:'time',value:x.at||''}),ev=el('select',{},...[['','Never'],['1d','Every day'],['1w','Every week'],['2w','Every 2 weeks'],['1m','Every month'],['3m','Every 3 months'],['6m','Every 6 months'],['1y','Every year']].map(([value,textContent])=>el('option',{value,textContent})));if(x.ev&&![...ev.options].some(o=>o.value===x.ev))ev.append(el('option',{value:x.ev,textContent:'Every '+evText(x.ev)}));ev.value=x.ev||'';dd.onchange=()=>{if(dd.value&&!tm.value&&!x.due)tm.value='09:00'};gg.setAttribute('list','dg');ss.setAttribute('list','ds');
+    const lab=(n,i,w)=>el('label',{className:w?'w':''},n,i),vals=()=>({...strip(x),t:t.value.trim()||x.t,n:nn.value.trim(),g:gg.value.trim(),s:ss.value.trim(),due:dd.value,at:dd.value?tm.value:'',ev:dd.value?ev.value:''}),dif=v=>v.t!==x.t||v.n!==(x.n||'')||v.g!==(x.g||'')||v.s!==(x.s||'')||v.due!==(x.due||'')||v.at!==(x.at||'')||v.ev!==(x.ev||''),save=()=>{const v=vals();edit=null;if(v.at&&(v.at!==x.at||v.due!==x.due))window.Plan?.ask();if(dif(v))setItems(cur,{[x.id]:v});else render(true)},here=cur;shut1=()=>{const v=vals();edit=null;render(true);if(dif(v))toast('Closed without saving',()=>setItems(here,{[x.id]:v}))};
+    for(const f of[t,nn,gg,ss,dd,tm])f.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')shut1()};
+    li.append(el('div',{className:'ed'},lab('Task',t,1),lab('Note or next step',nn,1),lab('Due',dd),lab('Remind me at',tm),lab('Repeat',ev),lab('Category',gg),lab('Section',ss),el('button',{className:'go',textContent:'Save',onclick:save}),el('button',{textContent:Object.values(x.m||{}).some(Boolean)?'Open steps':'Break into steps',onclick:()=>{const v=vals(),i=x.id;edit=null;if(dif(v))setItems(cur,{[i]:v});else render(true);window.Steps.open(i)}}),...(x.due?[el('a',{textContent:'Add to Google Calendar',target:'_blank',rel:'noopener',href:window.Plan.gcal(x)})]:[]),el('button',{textContent:'Delete',onclick:()=>{edit=null;setItems(cur,{[x.id]:null},'Item deleted');render(true)}})))}
+  li.dataset.id=x.id;const ch=window.Steps?.chip(x);if(ch)li.querySelector('.r').after(ch);const dc=window.Plan?.chip(x,()=>{edit=x.id;render(true)});if(dc)li.querySelector('.r').after(dc);return li}
 function render(force){
-  if(!ready)return;later();window.Steps?.sync();const Ls=lists();if(!Ls.some(l=>l.id===cur))cur=Ls[0]?.id||null;const L=cur&&get(cur);
+  if(!ready||window.Dragging)return;window.Plan?.sync();later();window.Steps?.sync();const Ls=lists();if(!Ls.some(l=>l.id===cur))cur=Ls[0]?.id||null;const L=cur&&get(cur);
   $('note').hidden=true;$('empty').hidden=!!L;$('body').hidden=$('lh').hidden=$('bcopy').hidden=$('bdel').hidden=!L;
   const f=document.activeElement?.dataset?.t;$('tabs').replaceChildren(...Ls.map(l=>{const b=el('button',{textContent:l.name||'Untitled',onclick:()=>pick(l.id)});b.dataset.t=l.id;b.setAttribute('aria-current',l.id===cur);return b}),Object.assign(el('button',{textContent:'New list',onclick:async()=>{await newList('New list');$('name').focus();$('name').select()}})));if(f)document.querySelector('[data-t="'+f+'"]')?.focus();
   if(!L)return;
   if(document.activeElement!==$('name'))$('name').value=L.name||'';
   const it=items(L),dn=it.filter(x=>x.d),op=it.filter(x=>!x.d);
-  $('prog').firstChild.style.width=(it.length?dn.length/it.length*100:0)+'%';$('count').textContent=!it.length?'Nothing here yet':op.length?op.length+' to do, '+dn.length+' done':'All '+dn.length+' done';
+  $('prog').firstChild.style.width=(it.length?dn.length/it.length*100:0)+'%';$('count').textContent=!it.length?'Nothing here yet':op.length?op.length+' to do, '+dn.length+' done':'All '+dn.length+' done';if(L.ids?.length>1)$('count').textContent+=', shared with '+(L.ids.length-1)+(L.ids.length===2?' person':' people');
   if(edit&&!force&&$('edt'))return;if(document.activeElement?.className==='nt')return;
   const fid=document.activeElement?.id,G=groups(it,'g'),big=G.some(g=>g[0]),Q=q.trim().toLowerCase(),hit=x=>!Q||[x.t,x.n,x.g,x.s,...Object.values(x.m||{}).map(v=>v?.t)].join(' ').toLowerCase().includes(Q),sh=shut[cur]||[];
   const uq=k=>[...new Set(it.map(x=>x[k]).filter(Boolean))].map(value=>el('option',{value}));$('dg').replaceChildren(...uq('g'));$('ds').replaceChildren(...uq('s'));
   const tv=$('to').value,opts=[];for(const[g,a]of G){const o=groups(a,'s').map(([s])=>el('option',{value:JSON.stringify([g,s]),textContent:s||(g?'No section':'No category')}));opts.push(...(g?[el('optgroup',{label:g},...o)]:o))}$('to').replaceChildren(...opts);$('to').hidden=opts.length<2;if(opts.length){$('to').value=tv;if($('to').selectedIndex<0)$('to').selectedIndex=0}
   $('tools').hidden=!big&&it.length<15;$('bcol').hidden=!big;$('bcol').textContent=sh.length?'Expand all':'Collapse all';
-  const all=(name,list,on)=>{const ck=el('input',{type:'checkbox',className:'ck',checked:!on,ariaLabel:(on?'Tick off everything in ':'Untick everything in ')+name});ck.onchange=()=>{const n=list.filter(x=>!!x.d!==on);setItems(cur,Object.fromEntries(n.map(x=>[x.id,{...strip(x),d:on}])),(on?'Ticked off ':'Unticked ')+n.length+' in '+name)};return ck};
-  const secs=(g,a)=>groups(a.filter(x=>!x.d&&hit(x)),'s').flatMap(([s,b])=>[...(s?[el('div',{className:'sh'},all(s,b,true),el('h2',{textContent:s}),el('button',{textContent:'Add',ariaLabel:'Add to '+s,onclick:()=>{$('to').value=JSON.stringify([g,s]);$('add').focus();$('add').scrollIntoView({block:'center'})}}))]:[]),el('ul',{},...b.map(row))]);
+  const all=(name,list,on)=>{const ck=el('input',{type:'checkbox',className:'ck',checked:!on,ariaLabel:(on?'Tick off everything in ':'Untick everything in ')+name});ck.onchange=()=>{const n=list.filter(x=>!!x.d!==on);setItems(cur,Object.fromEntries(n.map(x=>[x.id,tick(x,on)])),(on?'Ticked off ':'Unticked ')+n.length+' in '+name)};return ck};
+  const secs=(g,a)=>groups(a.filter(x=>!x.d&&hit(x)),'s').flatMap(([s,b])=>[...(s?[el('div',{className:'sh'},all(s,b,true),el('h2',{textContent:s}),el('button',{textContent:'Add',ariaLabel:'Add to '+s,onclick:()=>{$('to').value=JSON.stringify([g,s]);$('add').focus();$('add').scrollIntoView({block:'center'})}}))]:[]),Object.assign(el('ul',{},...b.map(row)),{gs:[g,s]})]);
   const blocks=G.flatMap(([g,a])=>{const o=a.filter(x=>!x.d&&hit(x)).length;if(!o)return[];if(!g)return secs(g,a);const c=!Q&&sh.includes(g),b=el('button',{className:'cb',onclick:()=>{shut[cur]=c?sh.filter(y=>y!==g):[...sh,g];keep();render();[...document.querySelectorAll('.cat .cb')].find(y=>y.firstChild.textContent===g)?.focus({preventScroll:true})}},el('span',{textContent:g}),el('small',{textContent:a.filter(x=>x.d).length+' of '+a.length}));b.setAttribute('aria-expanded',!c);const vis=a.filter(hit),open=vis.some(x=>!x.d);return[el('section',{className:'cat'},el('div',{className:'ch'},all(g,vis,open),b),...(c?[]:secs(g,a)))]});
   $('open').replaceChildren(...(Q&&!blocks.length?[el('p',{textContent:'Nothing matches “'+q.trim()+'”.'})]:blocks));
   $('donew').hidden=!dn.length;$('bdone').textContent=(showDone?'Hide':'Show')+' '+dn.length+' ticked';$('bdone').setAttribute('aria-expanded',showDone);$('done').hidden=!showDone;$('done').replaceChildren(...(showDone?groups(dn,'g').flatMap(([g,a])=>[...(g?[el('div',{className:'sh'},all(g,a,false),el('h2',{textContent:g}))]:[]),el('ul',{},...a.map(row))]):[]));
@@ -287,10 +299,10 @@ $('addf').onsubmit=e=>{e.preventDefault();const t=$('add').value.trim();if(!t)re
 $('add').onpaste=e=>{const t=e.clipboardData.getData('text');if(t.trim().includes('\n')){e.preventDefault();openImp(t)}};
 $('bdone').onclick=()=>{showDone=!showDone;render()};
 $('bclear').onclick=()=>{const d=items(get(cur)).filter(x=>x.d);setItems(cur,Object.fromEntries(d.map(x=>[x.id,null])),'Cleared '+d.length+' ticked')};
-$('bdel').onclick=async()=>{$('menu').close();const id=cur,d=get(id);delete srv[id];render();try{await db.doc('lists/'+id).delete();toast('“'+d.name+'” deleted',async()=>{srv[id]=d;pick(id);try{await db.doc('lists/'+id).set(d)}catch(e){bad(e)}})}catch(e){srv[id]=d;render();bad(e)}};
-$('bcopy').onclick=async()=>{const t='This is my current checklist. When I tell you what has changed, reply with the whole updated list in this same format, inside one code block. Keep the headings, the notes and the wording of items that have not changed.\n\n'+toText(get(cur));try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into ChatGPT.')}catch{toast("Your browser didn't allow copying.")}};
+$('bdel').onclick=async()=>{$('menu').close();const id=cur,d=get(id);if(d.owner)return window.Plan.share();delete srv[id];render();try{await db.doc('lists/'+id).delete();toast('“'+d.name+'” deleted',async()=>{srv[id]=d;pick(id);try{await db.doc('lists/'+id).set(d)}catch(e){bad(e)}})}catch(e){srv[id]=d;render();bad(e)}};
+$('bcopy').onclick=async()=>{const t='This is my current checklist. When I tell you what has changed, reply with the whole updated list in this same format, inside one code block. Keep the headings, dates, notes and the wording of items that have not changed. Write a date as "| due: 2026-01-31 09:00 | every: 2 weeks" after the task; the time and the repeat are optional.\n\n'+toText(get(cur));try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into ChatGPT.')}catch{toast("Your browser didn't allow copying.")}};
 // Checks
-window.Core={get,patch,cur:()=>cur,toast,el,uid};
+window.Core={get,patch,cur:()=>cur,toast,el,uid,lists,items,setItems,strip,pick,newList,goEdit,tick,render,cloud:()=>db?.cloud,ready:()=>ready};
 let T=null,ig={w:{},k:{}},igBusy=0,igNext=0,ct,iss=[];
 const okw=w=>T.check(w);
 async function igSave(){if(igBusy){igNext=1;return}igBusy=1;do{igNext=0;try{await db.doc('settings/check').set(ig)}catch(e){bad(e)}}while(igNext);igBusy=0}
@@ -317,7 +329,7 @@ $('bchk').onclick=()=>{recheck();drawChk();$('chk').showModal()};$('chkx').oncli
 // Import
 let P=null;
 function openImp(t,into){$('into').replaceChildren(el('option',{value:'',textContent:'A new list'}),...lists().map(l=>el('option',{value:l.id,textContent:l.name})));$('into').value=into??cur??'';if(t!=null)$('paste').value=t;$('rm').checked=false;$('nn').value='';$('file').value='';look();$('imp').open||$('imp').showModal();$('paste').focus()}
-function look(){const p=parse($('paste').value),id=$('into').value,L=id&&get(id),n=p.items.length;$('nn').hidden=!!id;$('nn').placeholder=p.name||'New list name';
+function look(){const p=parse($('paste').value),id=$('into').value,L=id&&get(id);for(const x of p.items)if(!x.g&&x.s&&x.s===(L?.name||p.name))x.s='';const n=p.items.length;$('nn').hidden=!!id;$('nn').placeholder=p.name||'New list name';
   P={...p,id,...plan(L?.items,p.items)};$('impok').disabled=!n;$('impok').textContent=id?'Update list':'Add list';$('pv').hidden=!$('paste').value.trim();$('rmw').hidden=!(L&&n&&P.gone.length);
   if(!n){$('pv').replaceChildren(el('p',{textContent:"No list items found in that text."}));return}
   const c=k=>P.res.filter(r=>r.k===k).length;$('rmw').lastElementChild.textContent='Remove '+P.gone.length+(P.gone.length===1?' item that isn’t':' items that aren’t')+' in the new list';
@@ -326,7 +338,7 @@ $('paste').oninput=$('into').onchange=look;$('bimp').onclick=()=>openImp();$('im
 async function readFile(f){if(!f)return;if(f.size>5e6)return toast('That file is too big for a checklist.');if(!/\.(docx|txt|md|markdown|csv|json)$/i.test(f.name)&&!/^text\//.test(f.type))return toast('Use a Word (.docx), .txt, .md, .csv or .json file.');let t;
   if(/\.docx$/i.test(f.name)){try{if(!window.JSZip)await new Promise((ok,no)=>document.head.append(el('script',{src:'jszip.min.js',onload:ok,onerror:no})));const z=await JSZip.loadAsync(f);t=docxText(await z.file('word/document.xml').async('string'),await z.file('word/styles.xml')?.async('string'))}catch(e){console.error(e);return toast("Couldn't read that Word file.")}}else t=await f.text();openImp(/\.csv$/i.test(f.name)?parseCsv(t):t,$('imp').open?$('into').value:undefined);if(!$('nn').value&&!P.name)$('nn').value=f.name.replace(/\.\w+$/,'').replace(/[_-]+/g,' ')}
 $('file').onchange=e=>readFile(e.target.files[0]);addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();ready&&readFile(e.dataTransfer.files[0])});
-$('impf').onsubmit=e=>{e.preventDefault();look();if(!P.items.length)return;const m={};const hd=P.items.some(x=>x.g||x.s);P.res.forEach((r,i)=>m[r.id||uid()+i]={t:r.n.t,n:r.n.n||r.old?.n||'',d:!!(r.old?.d||r.n.d),g:(hd||!r.old?r.n.g:r.old.g)||'',s:(hd||!r.old?r.n.s:r.old.s)||'',l:r.n.l||0,o:i});
+$('impf').onsubmit=e=>{e.preventDefault();look();if(!P.items.length)return;const m={};const hd=P.items.some(x=>x.g||x.s);P.res.forEach((r,i)=>m[r.id||uid()+i]={t:r.n.t,n:r.n.n||r.old?.n||'',d:!!(r.old?.d||r.n.d),g:(hd||!r.old?r.n.g:r.old.g)||'',s:(hd||!r.old?r.n.s:r.old.s)||'',l:r.n.l||0,o:i,...(r.n.due?{due:r.n.due,at:r.n.at,ev:r.n.ev}:{})});
   P.gone.forEach(([id,v],i)=>m[id]=$('rm').checked?null:{...v,o:P.res.length+i});$('imp').close();$('paste').value='';
   if(P.id){pick(P.id);setItems(P.id,m,'List updated')}else newList($('nn').value.trim()||P.name||'New list',m)};
 async function boot(h){
@@ -351,4 +363,4 @@ fetch('version.txt').then(r=>r.text()).then(t=>{mine=parseInt(t);label(0);let wa
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')newest()});
 window.APP_OK=true}
 </script>
-<script src="map.js"></script></body></html>
+<script src="map.js"></script><script src="plan.js"></script></body></html>

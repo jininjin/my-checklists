@@ -5,6 +5,7 @@ A checklist app for Android and Windows. Lists sync through your own Firebase pr
 - `www/` is the app itself. Installed apps download it from here and check it against `www/version.txt`.
 - `android/` and `windows/` are the small native shells around it.
 - `firestore.rules` keeps each person's lists private to their login.
+- `connector/` lets Claude and ChatGPT read and add to the lists (optional).
 
 To build your own, copy `config.example.js` to `www/config.js` and fill in your Firebase web config.
 

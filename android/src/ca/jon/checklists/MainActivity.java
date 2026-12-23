@@ -3,6 +3,7 @@ package ca.jon.checklists;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.ViewGroup;
@@ -25,7 +26,7 @@ public class MainActivity extends Activity {
     private long lastCheck;
     private WebView web;
     private ValueCallback<Uri[]> picking;
-    private String shared;
+    private String shared, go, saving;
     private boolean loaded;
 
     @Override protected void onCreate(Bundle state) {
@@ -37,6 +38,17 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface public void look(final String color, final boolean light) {
                 runOnUiThread(new Runnable() { public void run() { bars(color, light); } });
+            }
+            @JavascriptInterface public void data(String json, boolean wait) { Reminders.data(getApplicationContext(), json, wait); }
+            @JavascriptInterface public void auth(String json) { Reminders.auth(getApplicationContext(), json); }
+            @JavascriptInterface public boolean canNotify() { return Reminders.allowed(MainActivity.this); }
+            @JavascriptInterface public void askNotify() { runOnUiThread(new Runnable() { public void run() { askToNotify(); } }); }
+            @JavascriptInterface public void save(final String name, final String text) {
+                runOnUiThread(new Runnable() { public void run() {
+                    saving = text;
+                    try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name), 2); }
+                    catch (ActivityNotFoundException e) { saving = null; saved(false); }
+                } });
             }
             @JavascriptInterface public void update() {
                 new Thread(new Runnable() { public void run() {
@@ -100,7 +112,19 @@ public class MainActivity extends Activity {
         web.loadUrl(HOME);
     }
 
+    private void saved(boolean ok) { web.evaluateJavascript("window.saved&&saved(" + ok + ")", null); }
+    /** Android asks once or twice; after a firm no, only its settings page can turn notifications back on. */
+    private void askToNotify() {
+        try {
+            SharedPreferences b = Reminders.box(this);
+            int n = b.getInt("asked", 0);
+            b.edit().putInt("asked", n + 1).apply();
+            if (android.os.Build.VERSION.SDK_INT >= 33 && n < 2) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
+            else startActivity(new Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE", getPackageName()));
+        } catch (RuntimeException e) { android.util.Log.i("checklists", "notifications: " + e); }
+    }
     private void bars(String color, boolean light) {
+        if (Reminders.box(this).getBoolean("light", false) != light) { Reminders.box(this).edit().putBoolean("light", light).commit(); Reminders.run(getApplicationContext()); }
         try {
             int c = android.graphics.Color.parseColor(color);
             getWindow().setStatusBarColor(c); getWindow().setNavigationBarColor(c); web.setBackgroundColor(c);
@@ -158,12 +182,19 @@ public class MainActivity extends Activity {
     }
 
     private void take(Intent i) {
-        if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
+        if (i == null) return;
+        String g = i.getStringExtra("go");
+        if (g != null) {
+            go = g.equals("task") ? "window.openTask&&openTask(" + JSONObject.quote(String.valueOf(i.getStringExtra("l"))) + "," + JSONObject.quote(String.valueOf(i.getStringExtra("i"))) + ")" : g.equals("add") ? "window.openAdd&&openAdd()" : "window.openCalendar&&openCalendar()";
+            i.removeExtra("go");
+        }
+        if (!Intent.ACTION_SEND.equals(i.getAction())) return;
         CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
         if (t != null) shared = t.length() > 200000 ? t.subSequence(0, 200000).toString() : t.toString();
         i.setAction(Intent.ACTION_MAIN);
     }
     private void passShared() {
+        if (loaded && go != null) { web.evaluateJavascript(go, null); go = null; }
         if (!loaded || shared == null) return;
         String js = "window.openShared&&openShared(" + JSONObject.quote(shared).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + ")";
         shared = null;
@@ -172,6 +203,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); take(i); passShared(); }
     @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == 2) {
+            String t = saving; saving = null; boolean ok = false;
+            if (result != RESULT_OK || data == null || data.getData() == null || t == null) return;
+            try { java.io.OutputStream o = getContentResolver().openOutputStream(data.getData()); o.write(t.getBytes("UTF-8")); o.close(); ok = true; } catch (Exception e) { android.util.Log.i("checklists", "save: " + e); }
+            saved(ok);
+        }
         if (code != 1 || picking == null) return;
         picking.onReceiveValue(result == RESULT_OK && data != null && data.getData() != null ? new Uri[]{data.getData()} : null);
         picking = null;

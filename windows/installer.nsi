@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 Name "My checklists"
-OutFile "dist/My-checklists-setup-1.3.exe"
+OutFile "dist/My-checklists-setup-1.4.exe"
 InstallDir "$LOCALAPPDATA\Programs\My checklists"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
@@ -24,7 +24,7 @@ Section
   CreateShortcut "$SMPROGRAMS\My checklists.lnk" "$INSTDIR\My checklists.exe"
   CreateShortcut "$DESKTOP\My checklists.lnk" "$INSTDIR\My checklists.exe"
   WriteRegStr HKCU "${UK}" "DisplayName" "My checklists"
-  WriteRegStr HKCU "${UK}" "DisplayVersion" "1.3.0"
+  WriteRegStr HKCU "${UK}" "DisplayVersion" "1.4.0"
   WriteRegStr HKCU "${UK}" "DisplayIcon" "$INSTDIR\My checklists.exe"
   WriteRegStr HKCU "${UK}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UK}" "NoModify" 1

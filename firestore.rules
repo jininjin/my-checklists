@@ -5,5 +5,28 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Shared lists: only the people in "ids" can open one.
+    match /shared/{list} {
+      function me() { return request.auth.uid; }
+      function was() { return resource.data; }
+      function now() { return request.resource.data; }
+      function changed() { return now().diff(was()).affectedKeys(); }
+      function onlyMyName() { return now().names.diff(was().names).affectedKeys().hasOnly([me()]); }
+      allow read: if request.auth != null && me() in was().ids;
+      allow create: if request.auth != null && now().owner == me() && now().ids == [me()];
+      allow delete: if request.auth != null && was().owner == me();
+      allow update: if request.auth != null && (
+        // The owner can change anything except who owns it.
+        (was().owner == me() && now().owner == me() && me() in now().ids)
+        // Members can edit the list, but not who is on it.
+        || (me() in was().ids && !changed().hasAny(['owner', 'ids', 'names', 'open']))
+        // Members can leave.
+        || (me() in was().ids && was().owner != me() && changed().hasOnly(['ids', 'names'])
+            && now().ids == was().ids.removeAll([me()]) && onlyMyName())
+        // Someone with an open invite code can add themselves, which closes the invite.
+        || (was().open == true && now().open == false && !(me() in was().ids)
+            && changed().hasOnly(['ids', 'names', 'open'])
+            && now().ids == was().ids.concat([me()]) && onlyMyName()));
+    }
   }
 }
