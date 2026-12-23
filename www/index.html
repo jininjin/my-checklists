@@ -42,17 +42,18 @@ main{max-width:1072px;margin:auto;padding:16px 16px 120px}
 #addf button{min-height:52px}
 #to{flex:0 1 270px;min-height:52px;border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:0 10px}
 #tools{display:flex;gap:8px;margin-bottom:6px}#find{flex:1;min-height:44px;border:0;border-radius:12px;background:var(--soft);padding:0 16px}
-.cat{margin:24px 0 0}.cat>button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:start;background:var(--cat);color:var(--ink);font-size:20px;font-weight:800;line-height:1.2;padding:8px 16px}
-.cat>button::before{content:"";flex:none;width:9px;height:9px;border:solid var(--c);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-2px,-2px)}.cat>[aria-expanded=false]::before{transform:rotate(-45deg)}
-.cat>button span{flex:1}.cat>button small{font-size:15px;font-weight:600;color:var(--c)}
-.sh{display:flex;align-items:center;gap:8px;margin:18px 0 0}.sh h2{flex:1;font-size:18px;font-weight:800;margin:0}.sh button{background:none;color:var(--mut);padding:0 10px}
+.cat{margin:24px 0 0}.cat .cb{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:start;background:var(--cat);color:var(--ink);font-size:20px;font-weight:800;line-height:1.2;padding:8px 16px}
+.cat .cb::before{content:"";flex:none;width:9px;height:9px;border:solid var(--c);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-2px,-2px)}.cat [aria-expanded=false]::before{transform:rotate(-45deg)}
+.cat .cb span{flex:1}.cat .cb small{font-size:15px;font-weight:600;color:var(--c)}
+.ch{display:flex;align-items:center;background:var(--cat);border-radius:12px;padding-left:14px}.cat .cb{background:none;padding-left:14px}.ck{cursor:pointer}
+.sh{display:flex;gap:14px;align-items:center;margin:18px 0 0}.sh h2{flex:1;font-size:18px;font-weight:800;margin:0}.sh button{background:none;color:var(--mut);padding:0 10px}
 ul{list-style:none;margin:0;padding:0}
 li{border-bottom:1px solid var(--line)}
 .r{display:flex;align-items:flex-start}
 .r label{flex:1;display:flex;gap:14px;padding:13px 0;cursor:pointer;overflow-wrap:anywhere}
-.r input{appearance:none;flex:none;width:26px;height:26px;margin:0;border:2px solid var(--box);border-radius:9px;display:grid;place-items:center;cursor:pointer}
-.r input:checked{background:var(--c);border-color:var(--c)}
-.r input:checked::after{content:"";width:7px;height:13px;margin-top:-3px;border:solid var(--on);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.r input,.ck{appearance:none;flex:none;width:26px;height:26px;margin:0;border:2px solid var(--box);border-radius:9px;display:grid;place-items:center;cursor:pointer}
+.r input:checked,.ck:checked{background:var(--c);border-color:var(--c)}
+.r input:checked::after,.ck:checked::after{content:"";width:7px;height:13px;margin-top:-3px;border:solid var(--on);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .nt{flex:0 0 38%;field-sizing:content;resize:none;min-height:40px;max-height:160px;margin:6px 0 6px 12px;padding:7px 10px;border:2px solid transparent;border-radius:10px;background:var(--note);font-size:16px;line-height:1.4}.nt:hover{border-color:var(--line)}.nt:focus{background:var(--bg)}.nt::placeholder{color:var(--mut);opacity:.75}
 @media(max-width:640px){.r{flex-wrap:wrap}.r label{flex:1 1 calc(100% - 50px)}.nt:not(:focus){background:none}.nt{order:3;flex:1 1 100%;margin:-8px 0 8px 32px;color:var(--mut);min-height:0}.nt:placeholder-shown:not(:focus){display:none}#to{flex:1 1 100%;order:3}}
 .l1{padding-left:38px}.done span{color:var(--mut);text-decoration:line-through}
@@ -228,7 +229,7 @@ const mrg=(a,b)=>{const o={...a};for(const k in b){const v=b[k];o[k]=v&&typeof v
 const get=id=>{let v=srv[id];if(!v)return null;if(fly[id])v=mrg(v,fly[id]);if(pend[id])v=mrg(v,pend[id]);return v};
 const lists=()=>Object.keys(srv).map(id=>({id,...get(id)})).sort((a,b)=>(a.at||0)-(b.at||0));
 const items=L=>Object.entries(L?.items||{}).filter(([,v])=>v).map(([id,v])=>({id,...v})).sort((a,b)=>a.o-b.o);
-function toast(m,u){const dg=document.querySelector('dialog[open]');(dg||document.body).append($('toast'));clearTimeout(tt);undoFn=u;$('toast').firstElementChild.textContent=m;$('toast').lastElementChild.hidden=!u;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,u?8000:4000)}
+function toast(m,u){const dg=document.querySelector('dialog[open]');(dg||document.body).append($('toast'));clearTimeout(tt);undoFn=u;$('toast').firstElementChild.textContent=m;$('toast').lastElementChild.hidden=!u;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,u?12000:4000)}
 $('toast').lastElementChild.onclick=()=>{const f=undoFn;$('toast').hidden=true;f&&f()};
 const bad=e=>{console.error(e);toast(e?.code==='quota_exceeded'?'Storage is full. Delete a list to make room.':"Couldn't save that. Check your connection and try again.")};
 async function pump(id){if(fly[id])return;while(pend[id]){fly[id]=pend[id];delete pend[id];
@@ -264,8 +265,9 @@ function render(force){
   const uq=k=>[...new Set(it.map(x=>x[k]).filter(Boolean))].map(value=>el('option',{value}));$('dg').replaceChildren(...uq('g'));$('ds').replaceChildren(...uq('s'));
   const tv=$('to').value,opts=[];for(const[g,a]of G){const o=groups(a,'s').map(([s])=>el('option',{value:JSON.stringify([g,s]),textContent:s||(g?'No section':'No category')}));opts.push(...(g?[el('optgroup',{label:g},...o)]:o))}$('to').replaceChildren(...opts);$('to').hidden=opts.length<2;if(opts.length){$('to').value=tv;if($('to').selectedIndex<0)$('to').selectedIndex=0}
   $('tools').hidden=!big&&it.length<15;$('bcol').hidden=!big;$('bcol').textContent=sh.length?'Expand all':'Collapse all';
-  const secs=(g,a)=>groups(a.filter(x=>!x.d&&hit(x)),'s').flatMap(([s,b])=>[...(s?[el('div',{className:'sh'},el('h2',{textContent:s}),el('button',{textContent:'Add',ariaLabel:'Add to '+s,onclick:()=>{$('to').value=JSON.stringify([g,s]);$('add').focus();$('add').scrollIntoView({block:'center'})}}))]:[]),el('ul',{},...b.map(row))]);
-  const blocks=G.flatMap(([g,a])=>{const o=a.filter(x=>!x.d&&hit(x)).length;if(Q&&!o)return[];if(!g)return secs(g,a);const c=!Q&&sh.includes(g),b=el('button',{onclick:()=>{shut[cur]=c?sh.filter(y=>y!==g):[...sh,g];keep();render();[...document.querySelectorAll('.cat>button')].find(y=>y.firstChild.textContent===g)?.focus({preventScroll:true})}},el('span',{textContent:g}),el('small',{textContent:a.filter(x=>x.d).length+' of '+a.length}));b.setAttribute('aria-expanded',!c);return[el('section',{className:'cat'},b,...(c?[]:secs(g,a)))]});
+  const all=(name,list,on)=>{const ck=el('input',{type:'checkbox',className:'ck',checked:!on,ariaLabel:(on?'Tick off everything in ':'Untick everything in ')+name});ck.onchange=()=>{const n=list.filter(x=>!!x.d!==on);setItems(cur,Object.fromEntries(n.map(x=>[x.id,{...strip(x),d:on}])),(on?'Ticked off ':'Unticked ')+n.length+' in '+name)};return ck};
+  const secs=(g,a)=>groups(a.filter(x=>!x.d&&hit(x)),'s').flatMap(([s,b])=>[...(s?[el('div',{className:'sh'},all(s,b,true),el('h2',{textContent:s}),el('button',{textContent:'Add',ariaLabel:'Add to '+s,onclick:()=>{$('to').value=JSON.stringify([g,s]);$('add').focus();$('add').scrollIntoView({block:'center'})}}))]:[]),el('ul',{},...b.map(row))]);
+  const blocks=G.flatMap(([g,a])=>{const o=a.filter(x=>!x.d&&hit(x)).length;if(Q&&!o)return[];if(!g)return secs(g,a);const c=!Q&&sh.includes(g),b=el('button',{className:'cb',onclick:()=>{shut[cur]=c?sh.filter(y=>y!==g):[...sh,g];keep();render();[...document.querySelectorAll('.cat .cb')].find(y=>y.firstChild.textContent===g)?.focus({preventScroll:true})}},el('span',{textContent:g}),el('small',{textContent:a.filter(x=>x.d).length+' of '+a.length}));b.setAttribute('aria-expanded',!c);const vis=a.filter(hit),open=vis.some(x=>!x.d);return[el('section',{className:'cat'},el('div',{className:'ch'},all(g,vis,open),b),...(c?[]:secs(g,a)))]});
   $('open').replaceChildren(...(Q&&!blocks.length?[el('p',{textContent:'Nothing matches “'+q.trim()+'”.'})]:blocks));
   $('donew').hidden=!dn.length;$('bdone').textContent=(showDone?'Hide':'Show')+' '+dn.length+' ticked';$('bdone').setAttribute('aria-expanded',showDone);$('done').hidden=!showDone;$('done').replaceChildren(...(showDone?dn.map(row):[]));
   if(fid&&/^i/.test(fid)&&fid!=='into')$(fid)?.focus({preventScroll:true})}
